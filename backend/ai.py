@@ -5,7 +5,7 @@ import os
 import re
 from typing import Any
 
-from anthropic import Anthropic
+from anthropic import Anthropic, APIError
 from dotenv import load_dotenv
 
 from database import db_get
@@ -15,6 +15,13 @@ load_dotenv()
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
 
+# The SDK defaults to a 10-minute timeout with 2 retries. The frontend aborts
+# after 90s (DEFAULT_TIMEOUT_MS in frontend/src/api.js), so cap the model call
+# well below that: worst case is ~2 x 40s plus a short retry backoff.
+AI_REQUEST_TIMEOUT_SECONDS = 40.0
+AI_MAX_RETRIES = 1
+AI_UNAVAILABLE_DETAIL = "AI suggestions are temporarily unavailable. Try again in a moment."
+
 _client: Anthropic | None = None
 
 
@@ -23,7 +30,11 @@ def _get_client() -> Anthropic:
     if _client is None:
         if not ANTHROPIC_API_KEY:
             raise RuntimeError("ANTHROPIC_API_KEY is not set")
-        _client = Anthropic(api_key=ANTHROPIC_API_KEY)
+        _client = Anthropic(
+            api_key=ANTHROPIC_API_KEY,
+            timeout=AI_REQUEST_TIMEOUT_SECONDS,
+            max_retries=AI_MAX_RETRIES,
+        )
     return _client
 
 
@@ -133,11 +144,17 @@ def suggest_for_ticket(ticket_id: str) -> dict[str, Any]:
     prompt = _build_prompt(ticket, notes, history)
     client = _get_client()
 
-    msg = client.messages.create(
-        model=MODEL,
-        max_tokens=1500,
-        messages=[{"role": "user", "content": prompt}],
-    )
+    try:
+        msg = client.messages.create(
+            model=MODEL,
+            max_tokens=1500,
+            messages=[{"role": "user", "content": prompt}],
+        )
+    except APIError as error:
+        # Timeouts, connection failures, rate limits and 5xx from Anthropic are
+        # upstream outages, not bugs: surface them as RuntimeError so
+        # /ai/suggest returns 503 instead of a generic 500.
+        raise RuntimeError(AI_UNAVAILABLE_DETAIL) from error
 
     raw = "".join(
         str(getattr(block, "text", ""))
