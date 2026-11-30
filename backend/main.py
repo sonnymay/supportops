@@ -283,6 +283,11 @@ def update_rma(id: str, r: RMA):
 
 
 # --- Dashboard ---
+# Tickets in these statuses no longer need agent attention, so they are left
+# out of the "critical" count; otherwise it would only ever grow.
+DONE_TICKET_STATUSES = {"Resolved", "Closed"}
+
+
 @app.get("/dashboard")
 def dashboard():
     tickets = db_get("tickets", "select=status,priority")
@@ -295,7 +300,11 @@ def dashboard():
         "open_tickets": sum(1 for t in tickets if t.get("status") == "Open"),
         "in_progress": sum(1 for t in tickets if t.get("status") == "In Progress"),
         "closed_tickets": sum(1 for t in tickets if t.get("status") == "Closed"),
-        "critical": sum(1 for t in tickets if t.get("priority") == "Critical"),
+        "critical": sum(
+            1
+            for t in tickets
+            if t.get("priority") == "Critical" and t.get("status") not in DONE_TICKET_STATUSES
+        ),
         "rmas_in_progress": sum(1 for r in rmas if r.get("resolution_status") == "Pending"),
     }
 
