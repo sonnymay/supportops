@@ -121,7 +121,7 @@ export default function Tickets() {
   };
 
   const handleAddNote = async () => {
-    if (!newNote.trim()) return;
+    if (noteSaving || !newNote.trim()) return;
     setDetailError(null);
     setNoteSaving(true);
     try {
@@ -192,13 +192,20 @@ export default function Tickets() {
             <p className="text-gray-400 text-xs mt-1">{n.created_by} · {new Date(n.created_at).toLocaleString()}</p>
           </div>
         ))}
-        <div className="mt-4 flex gap-2">
+        {/* A form so pressing Enter in the note field adds the note. */}
+        <form
+          className="mt-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAddNote();
+          }}
+        >
           <input disabled={noteSaving} className="min-w-0 flex-1 border rounded px-3 py-2 text-sm disabled:bg-gray-100" placeholder="Add a note..."
             value={newNote} onChange={e => setNewNote(e.target.value)} />
-          <button disabled={noteSaving || !newNote.trim()} onClick={handleAddNote} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" disabled={noteSaving || !newNote.trim()} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm disabled:cursor-not-allowed disabled:opacity-50">
             {noteSaving ? "Adding…" : "Add"}
           </button>
-        </div>
+        </form>
       </div>
 
       {/* History */}
