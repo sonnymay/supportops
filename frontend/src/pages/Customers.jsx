@@ -63,7 +63,14 @@ export default function Customers() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm("Delete this customer?")) return;
+    // Name the customer so the agent can tell which row they clicked, and spell
+    // out that the schema keeps their devices and tickets (customer_id is set
+    // to NULL via ON DELETE SET NULL) rather than deleting them.
+    const name = customers.find((c) => c.id === id)?.name || "this customer";
+    const message =
+      `Delete ${name}? This cannot be undone.\n\n` +
+      "Their devices and tickets will be kept but no longer linked to any customer.";
+    if (!confirm(message)) return;
     setActionError(null);
     setSaving(true);
     try {
