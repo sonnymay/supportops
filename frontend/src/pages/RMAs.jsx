@@ -5,6 +5,25 @@ import { LoadingState, ErrorState, InlineError } from "../components/AsyncState"
 const SHIPPING_STATUSES = ["Pending", "Shipped", "Delivered", "Returned"];
 const RESOLUTION_STATUSES = ["Pending", "In Progress", "Completed", "Cancelled"];
 
+// Badge colors per status, so e.g. "In Progress" and "Cancelled" (or "Shipped"
+// and "Delivered") are distinguishable at a glance. Unknown values from older
+// data (e.g. "Label Sent") fall back to neutral gray.
+const SHIPPING_STATUS_COLORS = {
+  Pending: "bg-yellow-100 text-yellow-700",
+  Shipped: "bg-blue-100 text-blue-700",
+  Delivered: "bg-green-100 text-green-700",
+  Returned: "bg-purple-100 text-purple-700",
+};
+const RESOLUTION_STATUS_COLORS = {
+  Pending: "bg-yellow-100 text-yellow-700",
+  "In Progress": "bg-blue-100 text-blue-700",
+  Completed: "bg-green-100 text-green-700",
+  Cancelled: "bg-red-100 text-red-700",
+};
+const DEFAULT_STATUS_COLOR = "bg-gray-100 text-gray-600";
+const shippingColor = (s) => SHIPPING_STATUS_COLORS[s] || DEFAULT_STATUS_COLOR;
+const resolutionColor = (s) => RESOLUTION_STATUS_COLORS[s] || DEFAULT_STATUS_COLOR;
+
 export default function RMAs() {
   const [rmas, setRmas] = useState([]);
   const [tickets, setTickets] = useState([]);
@@ -76,7 +95,6 @@ export default function RMAs() {
 
   const getTicketTitle = (id) => tickets.find(t => t.id === id)?.title || "—";
 
-  const statusColor = (s) => s === "Pending" ? "bg-yellow-100 text-yellow-700" : s === "Completed" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600";
   const shippingStatuses = [...new Set([...SHIPPING_STATUSES, ...rmas.map((rma) => rma.shipping_status).filter(Boolean)])];
   const resolutionStatuses = [...new Set([...RESOLUTION_STATUSES, ...rmas.map((rma) => rma.resolution_status).filter(Boolean)])];
   const normalizedQuery = query.trim().toLowerCase();
@@ -212,8 +230,8 @@ export default function RMAs() {
                 <td className="px-4 py-3 font-mono font-medium">{r.rma_number}</td>
                 <td className="px-4 py-3 text-gray-600">{getTicketTitle(r.ticket_id)}</td>
                 <td className="px-4 py-3 text-gray-600">{r.serial_number || "—"}</td>
-                <td className="px-4 py-3"><span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${statusColor(r.shipping_status)}`}>{r.shipping_status}</span></td>
-                <td className="px-4 py-3"><span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${statusColor(r.resolution_status)}`}>{r.resolution_status}</span></td>
+                <td className="px-4 py-3"><span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${shippingColor(r.shipping_status)}`}>{r.shipping_status}</span></td>
+                <td className="px-4 py-3"><span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${resolutionColor(r.resolution_status)}`}>{r.resolution_status}</span></td>
                 <td className="px-4 py-3">
                   <button disabled={saving} onClick={() => handleEdit(r)} className="text-blue-600 hover:underline disabled:opacity-50">Edit</button>
                 </td>
