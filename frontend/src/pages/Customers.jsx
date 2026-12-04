@@ -103,15 +103,19 @@ export default function Customers() {
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <h3 className="font-semibold mb-4">{editing ? "Edit Customer" : "New Customer"}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* type + autoComplete identify each field's purpose (WCAG 1.3.5), so
+                browsers can autofill and mobile keyboards show @ / digit layouts. */}
             {[
-              { label: "Name *", key: "name" },
-              { label: "Email", key: "email" },
-              { label: "Phone", key: "phone" },
-              { label: "Company", key: "company" },
-            ].map(({ label, key }) => (
+              { label: "Name *", key: "name", type: "text", autoComplete: "name" },
+              { label: "Email", key: "email", type: "email", autoComplete: "email" },
+              { label: "Phone", key: "phone", type: "tel", autoComplete: "tel" },
+              { label: "Company", key: "company", type: "text", autoComplete: "organization" },
+            ].map(({ label, key, type, autoComplete }) => (
               <div key={key}>
                 <label className="text-sm text-gray-600">{label}</label>
                 <input
+                  type={type}
+                  autoComplete={autoComplete}
                   className="w-full border rounded px-3 py-2 mt-1 text-sm"
                   value={form[key]}
                   onChange={e => setForm({ ...form, [key]: e.target.value })}
