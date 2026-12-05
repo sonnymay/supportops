@@ -19,24 +19,33 @@ export default function RMAs() {
   const [shippingFilter, setShippingFilter] = useState("");
   const [resolutionFilter, setResolutionFilter] = useState("");
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
+  // After a save or delete, refresh in the background so the list stays on
+  // screen instead of being swapped for the full-page loading state.
+  const load = async ({ background = false } = {}) => {
+    if (!background) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [r, t] = await Promise.all([api.get("/rmas"), api.get("/tickets")]);
       setRmas(r);
       setTickets(t);
     } catch (e) {
-      setError(e.message || String(e));
+      const message = e.message || String(e);
+      if (background) {
+        setActionError(`Your change was saved, but the list could not be refreshed. ${message}`);
+      } else {
+        setError(message);
+      }
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
   useEffect(() => { load(); }, []);
 
   if (loading) return <LoadingState message="Loading RMAs…" />;
-  if (error) return <ErrorState error={error} onRetry={load} />;
+  if (error) return <ErrorState error={error} onRetry={() => load()} />;
 
   const handleSubmit = async () => {
     setActionError(null);
@@ -59,7 +68,7 @@ export default function RMAs() {
       setForm({ ticket_id: "", rma_number: "", serial_number: "", shipping_status: "Pending", resolution_status: "Pending" });
       setEditing(null);
       setShowForm(false);
-      await load();
+      await load({ background: true });
     } catch (e) {
       setActionError(e.message || String(e));
     } finally {
