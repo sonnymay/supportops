@@ -43,9 +43,13 @@ export default function Tickets() {
   const [saving, setSaving] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
+  // After a save or delete, refresh in the background so the list stays on
+  // screen instead of being swapped for the full-page loading state.
+  const load = async ({ background = false } = {}) => {
+    if (!background) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [t, c, d] = await Promise.all([
         api.get("/tickets"),
@@ -56,9 +60,14 @@ export default function Tickets() {
       setCustomers(c);
       setDevices(d);
     } catch (e) {
-      setError(e.message || String(e));
+      const message = e.message || String(e);
+      if (background) {
+        setActionError(`Your change was saved, but the list could not be refreshed. ${message}`);
+      } else {
+        setError(message);
+      }
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
@@ -85,7 +94,7 @@ export default function Tickets() {
   useEffect(() => { load(); }, []);
 
   if (loading) return <LoadingState message="Loading tickets…" />;
-  if (error) return <ErrorState error={error} onRetry={load} />;
+  if (error) return <ErrorState error={error} onRetry={() => load()} />;
 
   const handleSubmit = async () => {
     setActionError(null);
@@ -104,7 +113,7 @@ export default function Tickets() {
       setForm({ title: "", description: "", status: "Open", priority: "Medium", customer_id: "", device_id: "" });
       setEditing(null);
       setShowForm(false);
-      await load();
+      await load({ background: true });
     } catch (e) {
       setActionError(e.message || String(e));
     } finally {
