@@ -16,6 +16,13 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      {/* Lets keyboard and screen-reader users bypass the navigation on every page. */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-blue-700 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+      >
+        Skip to main content
+      </a>
       <div className="min-h-screen bg-gray-100 lg:flex">
         <aside className="bg-gray-950 text-white p-4 lg:w-60 lg:min-h-screen lg:p-5">
           <div className="mb-4 flex items-center justify-between lg:mb-8">
@@ -40,7 +47,7 @@ export default function App() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none sm:p-6 lg:p-8">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/tickets" element={<Tickets />} />
