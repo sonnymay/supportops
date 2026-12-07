@@ -33,7 +33,8 @@ export default function Devices() {
   if (loading) return <LoadingState message="Loading devices…" />;
   if (error) return <ErrorState error={error} onRetry={load} />;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setActionError(null);
     if (!form.serial_number.trim()) {
       setActionError("Serial number is required.");
@@ -96,7 +97,7 @@ export default function Devices() {
       <InlineError error={actionError} />
 
       {showForm && (
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 mb-6">
           <h3 className="font-semibold mb-4">{editing ? "Edit Device" : "New Device"}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
@@ -123,11 +124,11 @@ export default function Devices() {
               </select>
             </div>
           </div>
-          <button onClick={handleSubmit} disabled={saving}
+          <button type="submit" disabled={saving}
             className="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">
             {saving ? "Saving…" : editing ? "Update" : "Create"}
           </button>
-        </div>
+        </form>
       )}
 
       <div className="mb-2">

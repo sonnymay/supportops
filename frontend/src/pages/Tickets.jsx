@@ -87,7 +87,8 @@ export default function Tickets() {
   if (loading) return <LoadingState message="Loading tickets…" />;
   if (error) return <ErrorState error={error} onRetry={load} />;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setActionError(null);
     if (!form.title.trim()) {
       setActionError("Title is required.");
@@ -229,7 +230,7 @@ export default function Tickets() {
       <InlineError error={actionError} />
 
       {showForm && (
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 mb-6">
           <h3 className="font-semibold mb-4">{editing ? "Edit Ticket" : "New Ticket"}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="md:col-span-2">
@@ -273,10 +274,10 @@ export default function Tickets() {
               </select>
             </div>
           </div>
-          <button onClick={handleSubmit} disabled={saving} className="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" disabled={saving} className="mt-4 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50">
             {saving ? "Saving…" : editing ? "Update" : "Create"}
           </button>
-        </div>
+        </form>
       )}
 
       <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_180px_160px]">
