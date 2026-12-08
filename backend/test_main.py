@@ -497,7 +497,8 @@ def test_rma_routes_delegate_to_database(client, monkeypatch):
     list_res = test_client.get("/rmas")
     create_res = test_client.post("/rmas", json={"ticket_id": "t1", "rma_number": "RMA-1"})
     update_res = test_client.put(
-        "/rmas/r1", json={"ticket_id": "t1", "rma_number": "RMA-1", "resolution_status": "Shipped"}
+        "/rmas/r1",
+        json={"ticket_id": "t1", "rma_number": "RMA-1", "resolution_status": "In Progress"},
     )
 
     assert list_res.status_code == 200
@@ -505,6 +506,30 @@ def test_rma_routes_delegate_to_database(client, monkeypatch):
     assert update_res.status_code == 200
     assert calls[0][0:2] == ("post", "rmas")
     assert calls[1][0:3] == ("patch", "rmas", "r1")
+
+
+@pytest.mark.parametrize("method,path", [("post", "/rmas"), ("put", "/rmas/r1")])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("resolution_status", "Shipped"),
+        ("resolution_status", None),
+        ("shipping_status", "Completed"),
+        ("shipping_status", "lost"),
+    ],
+)
+def test_rma_rejects_unknown_statuses(client, monkeypatch, method, path, field, value):
+    test_client, main = client
+    calls = []
+    monkeypatch.setattr(main, "db_post", lambda *args: calls.append(args))
+    monkeypatch.setattr(main, "db_patch", lambda *args: calls.append(args))
+
+    res = getattr(test_client, method)(
+        path, json={"ticket_id": "t1", "rma_number": "RMA-1", field: value}
+    )
+
+    assert res.status_code == 422
+    assert calls == []
 
 
 def test_dashboard_counts_ticket_and_rma_statuses(client, monkeypatch):
