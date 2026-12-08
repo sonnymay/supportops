@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -76,12 +78,20 @@ class TicketNote(BaseModel):
     created_by: str | None = "Agent"
 
 
+# The rmas table has no CHECK constraints on its status columns, so without
+# these the API would store any string (e.g. a shipping value in
+# resolution_status), which then drops out of the dashboard counts and the
+# RMA page filters. Keep in sync with the lists in frontend/src/pages/RMAs.jsx.
+RMAShippingStatus = Literal["Pending", "Shipped", "Delivered", "Returned"]
+RMAResolutionStatus = Literal["Pending", "In Progress", "Completed", "Cancelled"]
+
+
 class RMA(BaseModel):
     ticket_id: str
     rma_number: str
     serial_number: str | None = None
-    shipping_status: str | None = "Pending"
-    resolution_status: str | None = "Pending"
+    shipping_status: RMAShippingStatus = "Pending"
+    resolution_status: RMAResolutionStatus = "Pending"
 
 
 def clean_empty_strings(data: dict, *keys: str) -> dict:
