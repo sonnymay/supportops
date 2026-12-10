@@ -203,7 +203,7 @@ export default function RMAs() {
           <tbody>
             {filteredRmas.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-400">
+                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
                   {rmas.length === 0 ? "No RMAs yet" : "No RMAs match these filters"}
                 </td>
               </tr>
