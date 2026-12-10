@@ -157,7 +157,7 @@ export default function Customers() {
           <tbody>
             {filteredCustomers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-gray-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-gray-500">
                   {customers.length === 0 ? "No customers yet" : "No customers match this search"}
                 </td>
               </tr>

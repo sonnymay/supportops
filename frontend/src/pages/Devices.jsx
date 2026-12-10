@@ -158,7 +158,7 @@ export default function Devices() {
           <tbody>
             {filteredDevices.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-gray-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-gray-500">
                   {devices.length === 0 ? "No devices yet" : "No devices match this search"}
                 </td>
               </tr>

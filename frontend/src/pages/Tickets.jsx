@@ -186,10 +186,10 @@ export default function Tickets() {
       {/* Notes */}
       <div className="bg-white rounded-lg shadow p-6 mb-4">
         <h3 className="font-semibold mb-3">Notes</h3>
-        {detailLoading ? <p className="text-gray-400 text-sm">Loading notes…</p> : notes.length === 0 ? <p className="text-gray-400 text-sm">No notes yet</p> : notes.map(n => (
+        {detailLoading ? <p className="text-gray-500 text-sm">Loading notes…</p> : notes.length === 0 ? <p className="text-gray-500 text-sm">No notes yet</p> : notes.map(n => (
           <div key={n.id} className="border-b py-3 text-sm">
             <p>{n.note_text}</p>
-            <p className="text-gray-400 text-xs mt-1">{n.created_by} · {new Date(n.created_at).toLocaleString()}</p>
+            <p className="text-gray-500 text-xs mt-1">{n.created_by} · {new Date(n.created_at).toLocaleString()}</p>
           </div>
         ))}
         <div className="mt-4 flex gap-2">
@@ -204,12 +204,12 @@ export default function Tickets() {
       {/* History */}
       <div className="bg-white rounded-lg shadow p-6">
         <h3 className="font-semibold mb-3">Status History</h3>
-        {detailLoading ? <p className="text-gray-400 text-sm">Loading history…</p> : history.length === 0 ? <p className="text-gray-400 text-sm">No history yet</p> : history.map(h => (
+        {detailLoading ? <p className="text-gray-500 text-sm">Loading history…</p> : history.length === 0 ? <p className="text-gray-500 text-sm">No history yet</p> : history.map(h => (
           <div key={h.id} className="border-b py-2 text-sm flex gap-2 items-center">
             <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-xs ${statusColor(h.old_status)}`}>{h.old_status}</span>
-            <span className="text-gray-400">→</span>
+            <span className="text-gray-500">→</span>
             <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-xs ${statusColor(h.new_status)}`}>{h.new_status}</span>
-            <span className="text-gray-400 text-xs ml-auto">{new Date(h.changed_at).toLocaleString()}</span>
+            <span className="text-gray-500 text-xs ml-auto">{new Date(h.changed_at).toLocaleString()}</span>
           </div>
         ))}
       </div>
@@ -333,7 +333,7 @@ export default function Tickets() {
           <tbody>
             {filteredTickets.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-gray-400">
+                <td colSpan={5} className="px-4 py-6 text-center text-gray-500">
                   {tickets.length === 0 ? "No tickets yet" : "No tickets match these filters"}
                 </td>
               </tr>
