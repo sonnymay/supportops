@@ -1,21 +1,40 @@
-import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, NavLink, useLocation } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import Devices from "./pages/Devices";
 import Tickets from "./pages/Tickets";
 import RMAs from "./pages/RMAs";
 
-export default function App() {
-  const navigation = [
-    { to: "/", label: "Dashboard" },
-    { to: "/tickets", label: "Tickets" },
-    { to: "/customers", label: "Customers" },
-    { to: "/devices", label: "Devices" },
-    { to: "/rmas", label: "RMAs" },
-  ];
+const APP_NAME = "SupportOps";
 
+const navigation = [
+  { to: "/", label: "Dashboard" },
+  { to: "/tickets", label: "Tickets" },
+  { to: "/customers", label: "Customers" },
+  { to: "/devices", label: "Devices" },
+  { to: "/rmas", label: "RMAs" },
+];
+
+// Client-side navigation never reloads the page, so without this every view
+// keeps the same browser tab title. A per-view title lets users tell tabs and
+// history entries apart, and gives screen readers a page name (WCAG 2.4.2).
+function DocumentTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const path = pathname.replace(/\/+$/, "") || "/";
+    const page = navigation.find(({ to }) => to === path);
+    document.title = page ? `${page.label} · ${APP_NAME}` : APP_NAME;
+  }, [pathname]);
+
+  return null;
+}
+
+export default function App() {
   return (
     <BrowserRouter>
+      <DocumentTitle />
       <div className="min-h-screen bg-gray-100 lg:flex">
         <aside className="bg-gray-950 text-white p-4 lg:w-60 lg:min-h-screen lg:p-5">
           <div className="mb-4 flex items-center justify-between lg:mb-8">
