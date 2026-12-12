@@ -42,17 +42,38 @@ npm run dev
 
 Set `VITE_API_BASE_URL=http://localhost:8000` in `frontend/.env`. Fill in the Supabase values in `backend/.env`; add `ANTHROPIC_API_KEY` only if you are testing the AI suggestion flow.
 
-You can also run the full stack with Docker:
+To create the tables and demo data, run `backend/supabase/schema.sql` in your Supabase project's SQL editor.
+
+You can also run the backend API in Docker (the frontend is not containerized, so start it with `npm run dev` as above):
 
 ```bash
 docker compose up --build
+```
+
+## Running Checks
+
+CI runs these on every pull request to `main`, so run them locally first:
+
+```bash
+cd backend
+ruff check .
+ruff format --check .
+mypy .
+pytest --cov=. --cov-fail-under=70
+```
+
+The backend tests mock Supabase and Anthropic, so they need no real keys, but `SUPABASE_URL` and `SUPABASE_KEY` must be set to any non-empty values (CI uses `http://fake.supabase.co` and `fakekey`). Running `pre-commit install` once makes Ruff and the whitespace hooks run on every commit.
+
+```bash
+cd frontend
+npm run build
 ```
 
 ## Pull Request Process
 
 - Create a branch named `fix/short-description`, `feature/short-description`, or `docs/short-description`.
 - Keep changes focused on one bug, feature, or documentation improvement.
-- Run the relevant tests or smoke checks before opening a PR.
+- Run the checks above before opening a PR.
 - Link any related issue in the PR description.
 
 PR description template:
