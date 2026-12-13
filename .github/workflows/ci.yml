@@ -4,6 +4,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+
+# CI only checks out code and runs local tools, so the GITHUB_TOKEN needs no
+# write scopes. Pinning it to read-only limits what a compromised dependency
+# or action could do during a run.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
