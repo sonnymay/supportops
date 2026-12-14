@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { LoadingState, ErrorState, InlineError } from "../components/AsyncState";
 
@@ -12,6 +12,14 @@ export default function Customers() {
   const [actionError, setActionError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState("");
+  const formHeadingRef = useRef(null);
+
+  // The edit form renders at the top of the page, often far from the row (or
+  // detail view) whose Edit button was pressed. Move focus to its heading so
+  // the form scrolls into view and keyboard/screen-reader users land on it.
+  useEffect(() => {
+    if (editing) formHeadingRef.current?.focus();
+  }, [editing]);
 
   const load = async () => {
     setLoading(true);
@@ -101,7 +109,7 @@ export default function Customers() {
 
       {showForm && (
         <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h3 className="font-semibold mb-4">{editing ? "Edit Customer" : "New Customer"}</h3>
+          <h3 ref={formHeadingRef} tabIndex={-1} className="font-semibold mb-4 focus:outline-none">{editing ? "Edit Customer" : "New Customer"}</h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[
               { label: "Name *", key: "name" },
