@@ -25,7 +25,11 @@ app.add_middleware(
     ],
     # Allow Vercel preview deploys (e.g. supportops-git-branch-sonnymay.vercel.app)
     allow_origin_regex=r"https://supportops-[a-z0-9-]+(-sonnymay)?\.vercel\.app",
-    allow_credentials=True,
+    # The frontend never sends cookies or Authorization headers, so credentialed
+    # requests stay disabled. The preview regex above also matches other Vercel
+    # projects named "supportops-*"; allowing credentials would let those origins
+    # make authenticated requests once auth is added.
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -559,3 +559,28 @@ def test_ai_suggest_maps_errors_to_http_responses(client, error, expected_status
     res = test_client.post("/ai/suggest", json={"ticket_id": "t1"})
 
     assert res.status_code == expected_status
+
+
+# ---------------------------------------------------------------------------
+# CORS
+# ---------------------------------------------------------------------------
+
+
+def test_cors_allows_frontend_origin_without_credentials(client):
+    test_client, _ = client
+    response = test_client.options(
+        "/customers",
+        headers={
+            "Origin": "https://supportops.vercel.app",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://supportops.vercel.app"
+    assert "access-control-allow-credentials" not in response.headers
+
+
+def test_cors_rejects_unknown_origin(client):
+    test_client, _ = client
+    response = test_client.get("/health", headers={"Origin": "https://evil.example.com"})
+    assert "access-control-allow-origin" not in response.headers
