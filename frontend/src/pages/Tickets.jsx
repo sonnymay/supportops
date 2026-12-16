@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import AISuggestions from "../components/AISuggestions";
 import { LoadingState, ErrorState, InlineError } from "../components/AsyncState";
@@ -42,6 +42,22 @@ export default function Tickets() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [noteSaving, setNoteSaving] = useState(false);
+  const detailHeadingRef = useRef(null);
+  const returnFocusTicketId = useRef(null);
+
+  // Opening or closing the detail view unmounts the button that had focus,
+  // which drops keyboard and screen-reader users back at the top of the
+  // document. Move focus to the ticket heading on open, and back to the
+  // ticket's View button when the agent returns to the list.
+  useEffect(() => {
+    if (selected) {
+      detailHeadingRef.current?.focus();
+    } else if (returnFocusTicketId.current) {
+      const id = returnFocusTicketId.current;
+      returnFocusTicketId.current = null;
+      document.querySelector(`[data-ticket-view="${CSS.escape(String(id))}"]`)?.focus();
+    }
+  }, [selected]);
 
   const load = async () => {
     setLoading(true);
@@ -160,12 +176,12 @@ export default function Tickets() {
 
   if (selected) return (
     <div>
-      <button onClick={() => setSelected(null)} className="text-blue-600 hover:underline mb-4 text-sm">← Back to Tickets</button>
+      <button onClick={() => { returnFocusTicketId.current = selected.id; setSelected(null); }} className="text-blue-600 hover:underline mb-4 text-sm">← Back to Tickets</button>
       <InlineError error={detailError} />
       <div className="bg-white rounded-lg shadow p-6 mb-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h2 className="text-2xl font-bold mb-1">{selected.title}</h2>
+            <h2 ref={detailHeadingRef} tabIndex={-1} className="text-2xl font-bold mb-1 focus:outline-none">{selected.title}</h2>
             <p className="text-gray-500 text-sm mb-3">{selected.description || "No description"}</p>
             <div className="flex gap-2">
               <span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${statusColor(selected.status)}`}>{selected.status}</span>
@@ -344,7 +360,7 @@ export default function Tickets() {
                 <td className="px-4 py-3"><span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${priorityColor(t.priority)}`}>{t.priority}</span></td>
                 <td className="px-4 py-3 text-gray-600">{getName(customers, t.customer_id)}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => loadDetail(t)} className="text-blue-600 hover:underline">View</button>
+                  <button data-ticket-view={t.id} onClick={() => loadDetail(t)} className="text-blue-600 hover:underline">View</button>
                 </td>
               </tr>
             ))}
