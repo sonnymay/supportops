@@ -68,6 +68,13 @@ export default function Customers() {
     setSaving(true);
     try {
       await api.delete(`/customers/${id}`);
+      // If this customer was open in the edit form, close it: otherwise
+      // "Update" would PATCH a record that no longer exists.
+      if (editing === id) {
+        setForm({ name: "", email: "", phone: "", company: "" });
+        setEditing(null);
+        setShowForm(false);
+      }
       await load();
     } catch (e) {
       setActionError(e.message || String(e));
