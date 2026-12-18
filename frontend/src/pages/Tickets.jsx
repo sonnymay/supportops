@@ -323,10 +323,11 @@ export default function Tickets() {
 
       <div className="bg-white rounded-lg shadow overflow-x-auto">
         <table className="w-full min-w-[680px] text-sm">
+          <caption className="sr-only">Support tickets</caption>
           <thead className="bg-gray-50 text-gray-600 uppercase text-xs">
             <tr>
               {["Title", "Status", "Priority", "Customer", "Actions"].map(h => (
-                <th key={h} className="px-4 py-3 text-left">{h}</th>
+                <th key={h} scope="col" className="px-4 py-3 text-left">{h}</th>
               ))}
             </tr>
           </thead>
