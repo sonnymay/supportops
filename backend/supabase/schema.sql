@@ -176,9 +176,11 @@ values
   )
 on conflict (id) do nothing;
 
+-- The ::uuid casts are required: in a UNION, bare string literals resolve to
+-- text, and Postgres will not implicitly cast text to the uuid ticket_id column.
 insert into ticket_notes (ticket_id, note_text, created_by, created_at)
 select
-  '00000000-0000-4000-8000-000000000201',
+  '00000000-0000-4000-8000-000000000201'::uuid,
   'Observed WAN drops line up with backup window. Asked customer for modem logs.',
   'Agent',
   timezone('utc', now()) - interval '36 hours'
@@ -187,7 +189,7 @@ where not exists (
 )
 union all
 select
-  '00000000-0000-4000-8000-000000000202',
+  '00000000-0000-4000-8000-000000000202'::uuid,
   'Advised customer to stop using laptop and start RMA path for battery safety.',
   'Agent',
   timezone('utc', now()) - interval '18 hours'
@@ -196,7 +198,7 @@ where not exists (
 )
 union all
 select
-  '00000000-0000-4000-8000-000000000203',
+  '00000000-0000-4000-8000-000000000203'::uuid,
   'Replacement AP installed. RSSI and roaming tests passed.',
   'Agent',
   timezone('utc', now()) - interval '8 hours'
@@ -206,7 +208,7 @@ where not exists (
 
 insert into ticket_history (ticket_id, old_status, new_status, changed_by, changed_at)
 select
-  '00000000-0000-4000-8000-000000000201',
+  '00000000-0000-4000-8000-000000000201'::uuid,
   null,
   'Open',
   'Agent',
@@ -216,7 +218,7 @@ where not exists (
 )
 union all
 select
-  '00000000-0000-4000-8000-000000000202',
+  '00000000-0000-4000-8000-000000000202'::uuid,
   'Open',
   'In Progress',
   'Agent',
@@ -226,7 +228,7 @@ where not exists (
 )
 union all
 select
-  '00000000-0000-4000-8000-000000000203',
+  '00000000-0000-4000-8000-000000000203'::uuid,
   'In Progress',
   'Closed',
   'Agent',
@@ -235,6 +237,11 @@ where not exists (
   select 1 from ticket_history where ticket_id = '00000000-0000-4000-8000-000000000203'
 );
 
+-- Statuses must come from the lists in frontend/src/pages/RMAs.jsx
+-- (shipping: Pending, Shipped, Delivered, Returned; resolution: Pending,
+-- In Progress, Completed, Cancelled). The rmas table has no CHECK constraint,
+-- so an off-list value here would still load but show up as a stray option in
+-- the RMA filters and edit form.
 insert into rmas (id, ticket_id, rma_number, serial_number, shipping_status, resolution_status, created_at)
 values
   (
@@ -242,7 +249,7 @@ values
     '00000000-0000-4000-8000-000000000202',
     'RMA-2026-1001',
     'LAP-NW-2044',
-    'Label Sent',
+    'Pending',
     'Pending',
     timezone('utc', now()) - interval '12 hours'
   )
