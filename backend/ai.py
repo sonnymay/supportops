@@ -50,6 +50,12 @@ def _fetch_recent_resolved(limit: int = 30) -> list[dict[str, Any]]:
 
 
 def _summarize_notes(notes: list[dict[str, Any]], max_chars: int = 600) -> str:
+    """Join a ticket's notes (oldest first) into one string of at most ``max_chars``.
+
+    When the notes are too long, the oldest text is dropped and the most recent
+    text is kept: the latest notes carry the current state of an open ticket and
+    the fix that closed a resolved one, which is what the suggester needs.
+    """
     if not notes:
         return "(no notes)"
     text = " | ".join(
@@ -57,7 +63,9 @@ def _summarize_notes(notes: list[dict[str, Any]], max_chars: int = 600) -> str:
         for n in notes
         if n.get("note_text")
     )
-    return text[:max_chars]
+    if len(text) <= max_chars:
+        return text
+    return "…" + text[-(max_chars - 1) :]
 
 
 def _build_prompt(
