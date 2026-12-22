@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import AISuggestions from "../components/AISuggestions";
 import { LoadingState, ErrorState, InlineError } from "../components/AsyncState";
@@ -28,7 +28,9 @@ export default function Tickets() {
   const [selected, setSelected] = useState(null);
   const [notes, setNotes] = useState([]);
   const [history, setHistory] = useState([]);
-  const [newNote, setNewNote] = useState("");
+  // Unsent note text keyed by ticket id, so a draft can't be posted to another ticket.
+  const [noteDrafts, setNoteDrafts] = useState({});
+  const openTicketId = useRef(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ title: "", description: "", status: "Open", priority: "Medium", customer_id: "", device_id: "" });
@@ -63,6 +65,7 @@ export default function Tickets() {
   };
 
   const loadDetail = async (t) => {
+    openTicketId.current = t.id;
     setSelected(t);
     setDetailError(null);
     setDetailLoading(true);
@@ -120,16 +123,23 @@ export default function Tickets() {
     setSelected(null);
   };
 
+  const newNote = (selected && noteDrafts[selected.id]) || "";
+  const setNoteDraft = (ticketId, text) =>
+    setNoteDrafts((drafts) => ({ ...drafts, [ticketId]: text }));
+
   const handleAddNote = async () => {
     if (!newNote.trim()) return;
+    const ticketId = selected.id;
     setDetailError(null);
     setNoteSaving(true);
     try {
-      await api.post("/notes", { ticket_id: selected.id, note_text: newNote, created_by: "Agent" });
-      setNewNote("");
-      setNotes(await api.get(`/tickets/${selected.id}/notes`));
+      await api.post("/notes", { ticket_id: ticketId, note_text: newNote, created_by: "Agent" });
+      setNoteDraft(ticketId, "");
+      const ticketNotes = await api.get(`/tickets/${ticketId}/notes`);
+      // The agent may have opened another ticket while this was saving.
+      if (openTicketId.current === ticketId) setNotes(ticketNotes);
     } catch (e) {
-      setDetailError(e.message || String(e));
+      if (openTicketId.current === ticketId) setDetailError(e.message || String(e));
     } finally {
       setNoteSaving(false);
     }
@@ -194,7 +204,7 @@ export default function Tickets() {
         ))}
         <div className="mt-4 flex gap-2">
           <input disabled={noteSaving} className="min-w-0 flex-1 border rounded px-3 py-2 text-sm disabled:bg-gray-100" placeholder="Add a note..."
-            value={newNote} onChange={e => setNewNote(e.target.value)} />
+            value={newNote} onChange={e => setNoteDraft(selected.id, e.target.value)} />
           <button disabled={noteSaving || !newNote.trim()} onClick={handleAddNote} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm disabled:cursor-not-allowed disabled:opacity-50">
             {noteSaving ? "Adding…" : "Add"}
           </button>
