@@ -166,7 +166,7 @@ export default function Tickets() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h2 className="text-2xl font-bold mb-1">{selected.title}</h2>
-            <p className="text-gray-500 text-sm mb-3">{selected.description || "No description"}</p>
+            <p className="whitespace-pre-wrap break-words text-gray-500 text-sm mb-3">{selected.description || "No description"}</p>
             <div className="flex gap-2">
               <span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${statusColor(selected.status)}`}>{selected.status}</span>
               <span className={`whitespace-nowrap text-xs px-2 py-1 rounded-full font-medium ${priorityColor(selected.priority)}`}>{selected.priority}</span>
@@ -188,7 +188,7 @@ export default function Tickets() {
         <h3 className="font-semibold mb-3">Notes</h3>
         {detailLoading ? <p className="text-gray-400 text-sm">Loading notes…</p> : notes.length === 0 ? <p className="text-gray-400 text-sm">No notes yet</p> : notes.map(n => (
           <div key={n.id} className="border-b py-3 text-sm">
-            <p>{n.note_text}</p>
+            <p className="whitespace-pre-wrap break-words">{n.note_text}</p>
             <p className="text-gray-400 text-xs mt-1">{n.created_by} · {new Date(n.created_at).toLocaleString()}</p>
           </div>
         ))}
