@@ -1,3 +1,4 @@
+import re
 from unittest.mock import MagicMock
 from urllib.parse import unquote
 
@@ -116,7 +117,24 @@ def test_escape_filter_value_percent_encodes_query_delimiters():
 def test_escape_filter_value_quotes_and_escapes_wildcard_pattern():
     escaped = database.escape_filter_value('a,b("c\\d")', wildcard=True)
 
-    assert unquote(escaped) == '"*a,b(\\"c\\\\d\\")*"'
+    # The backslash is doubled twice: once for LIKE, once for PostgREST quoting.
+    assert unquote(escaped) == r'''"*a,b(\"c\\\\d\")*"'''
+
+
+@pytest.mark.parametrize(
+    ("term", "like_pattern"),
+    [
+        ("100%", r"*100\%*"),
+        ("error_code", r"*error\_code*"),
+        (r"C:\temp", r"*C:\\temp*"),
+    ],
+)
+def test_escape_filter_value_matches_like_metacharacters_literally(term, like_pattern):
+    escaped = unquote(database.escape_filter_value(term, wildcard=True))
+
+    # Undo PostgREST quoting (backslash escapes the next character) to get the
+    # pattern Postgres receives.
+    assert re.sub(r"\\(.)", r"\1", escaped[1:-1]) == like_pattern
 
 
 # ---------------------------------------------------------------------------
