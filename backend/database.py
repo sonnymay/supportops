@@ -1,4 +1,5 @@
 import os
+import re
 from urllib.parse import quote
 
 import requests
@@ -14,13 +15,18 @@ def escape_filter_value(value: str, *, wildcard: bool = False) -> str:
     parameters.
 
     ``wildcard=True`` additionally quotes the complete ``*value*`` pattern for use
-    inside a PostgREST logical expression. Embedded backslashes and double quotes
-    are escaped within that quoted value, so commas and parentheses cannot terminate
-    an ``or=(...)`` expression. Operators and other template structure remain the
-    caller's responsibility.
+    inside a PostgREST logical expression. Two layers of escaping apply, in order:
+
+    1. LIKE: backslash, ``%`` and ``_`` are escaped so they match literally. ``*`` is
+       left alone because PostgREST rewrites it to ``%`` and offers no way to escape it.
+    2. PostgREST quoting: backslashes and double quotes are escaped, so commas and
+       parentheses cannot terminate an ``or=(...)`` expression.
+
+    Operators and other template structure remain the caller's responsibility.
     """
     if wildcard:
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        pattern = re.sub(r"([\\%_])", r"\\\1", value)
+        escaped = pattern.replace("\\", "\\\\").replace('"', '\\"')
         return quote(f'"*{escaped}*"', safe="*")
     return quote(value, safe="")
 
