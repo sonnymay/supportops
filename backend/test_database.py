@@ -34,7 +34,7 @@ def test_database_helpers_call_supabase_rest_api(monkeypatch):
 
     fake_request.assert_any_call(
         "GET",
-        "https://example.supabase.co/rest/v1/tickets?id=eq.1",
+        "https://example.supabase.co/rest/v1/tickets?id=eq.1&order=id",
         headers=database.get_headers(),
         json=None,
         timeout=20,
@@ -60,6 +60,44 @@ def test_database_helpers_call_supabase_rest_api(monkeypatch):
         json=None,
         timeout=20,
     )
+
+
+def test_db_get_reads_past_the_supabase_row_cap(monkeypatch):
+    table = [{"id": str(n)} for n in range(5)]
+    calls = []
+
+    def fake_request(_method, _table, params="", data=None):
+        calls.append(params)
+        offset = int(params.partition("&offset=")[2] or 0)
+        return table[offset : offset + 2]
+
+    monkeypatch.setattr(database, "PAGE_SIZE", 2)
+    monkeypatch.setattr(database, "request_supabase", fake_request)
+
+    assert database.db_get("tickets", "order=created_at.desc") == table
+    assert calls == [
+        "order=created_at.desc,id",
+        "order=created_at.desc,id&offset=2",
+        "order=created_at.desc,id&offset=4",
+    ]
+
+
+def test_db_get_stops_when_the_last_page_is_exactly_full(monkeypatch):
+    pages = [[{"id": "1"}, {"id": "2"}], []]
+    monkeypatch.setattr(database, "PAGE_SIZE", 2)
+    monkeypatch.setattr(database, "request_supabase", lambda *_a, **_k: pages.pop(0))
+
+    assert database.db_get("tickets") == [{"id": "1"}, {"id": "2"}]
+    assert pages == []
+
+
+def test_db_get_respects_an_explicit_limit(monkeypatch):
+    request = MagicMock(return_value=[{"id": "1"}, {"id": "2"}])
+    monkeypatch.setattr(database, "PAGE_SIZE", 2)
+    monkeypatch.setattr(database, "request_supabase", request)
+
+    assert len(database.db_get("tickets", "order=created_at.desc&limit=2")) == 2
+    request.assert_called_once_with("GET", "tickets", params="order=created_at.desc&limit=2")
 
 
 def test_missing_supabase_config_raises_clear_error(monkeypatch):
