@@ -1,4 +1,5 @@
 import os
+import re
 from urllib.parse import quote
 
 import requests
@@ -30,6 +31,10 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 DATABASE_UNAVAILABLE_DETAIL = (
     "SupportOps data service is temporarily unavailable. It may be starting up; retry in a moment."
 )
+
+# Supabase caps every response at 1,000 rows by default ("Max rows" in its API settings)
+# and does not report the cut-off, so longer results have to be read page by page.
+PAGE_SIZE = 1000
 
 
 class DatabaseConfigError(RuntimeError):
@@ -90,8 +95,24 @@ def request_supabase(method, table, params="", data=None):
     return handle_response(response)
 
 
+def with_stable_order(params):
+    """Add ``id`` as the last sort key so rows cannot swap places between pages."""
+    if re.search(r"(^|&)order=", params):
+        return re.sub(r"(^|&)(order=[^&]*)", r"\1\2,id", params, count=1)
+    return f"{params}&order=id" if params else "order=id"
+
+
 def db_get(table, params=""):
-    return request_supabase("GET", table, params=params)
+    """Return every row matching ``params``, or one response if it sets its own ``limit``."""
+    if re.search(r"(^|&)limit=", params):
+        return request_supabase("GET", table, params=params)
+
+    params = with_stable_order(params)
+    page = rows = request_supabase("GET", table, params=params)
+    while isinstance(page, list) and len(page) >= PAGE_SIZE:
+        page = request_supabase("GET", table, params=f"{params}&offset={len(rows)}")
+        rows = rows + (page or [])
+    return rows
 
 
 def db_post(table, data):
