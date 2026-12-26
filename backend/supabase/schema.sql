@@ -66,6 +66,9 @@ create index if not exists ticket_notes_ticket_id_idx on ticket_notes(ticket_id)
 create index if not exists ticket_history_ticket_id_idx on ticket_history(ticket_id);
 create index if not exists rmas_ticket_id_idx on rmas(ticket_id);
 
+-- No policies are defined: browsers only talk to the API, never to Supabase, so
+-- the anon key is denied and only the API's service_role key (which bypasses RLS)
+-- can read or write these tables.
 alter table customers enable row level security;
 alter table devices enable row level security;
 alter table tickets enable row level security;

@@ -127,7 +127,7 @@ Docker starts the API at `http://localhost:8000`. Create `backend/.env` from `ba
 
 - Python 3.11+
 - Node.js 20+
-- A Supabase project (free tier is fine) — grab your `SUPABASE_URL` and `SUPABASE_KEY`
+- A Supabase project (free tier is fine) — grab your `SUPABASE_URL` and `SUPABASE_KEY` (the `service_role` / secret key, not the anon key)
 - (Optional) An Anthropic API key if you want the AI Suggester to work locally
 
 ### Backend
@@ -144,6 +144,8 @@ uvicorn main:app --reload
 API runs at `http://localhost:8000`. Health check: `GET /health`. Interactive docs: `/docs`.
 Dependency check: `GET /health/dependencies`.
 The Supabase table setup lives in `backend/supabase/schema.sql`.
+
+> **Empty lists or failing saves?** Check which key you used. The schema enables row level security with no policies, so only the `service_role` (or newer "secret") key can read and write. With the anon key, lists can come back empty and creates fail even while `/health/dependencies` reports the database as reachable. The `service_role` key bypasses row level security, so keep it in the backend environment only, never in a `VITE_*` variable.
 
 ### Frontend
 
