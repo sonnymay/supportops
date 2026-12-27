@@ -1,3 +1,4 @@
+import logging
 import os
 from urllib.parse import quote
 
@@ -5,6 +6,8 @@ import requests
 from dotenv import load_dotenv
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 
 def escape_filter_value(value: str, *, wildcard: bool = False) -> str:
@@ -59,19 +62,34 @@ def get_headers():
     }
 
 
+def failure_reason(error):
+    """Describe a failed Supabase request for the server log.
+
+    Clients only see DATABASE_UNAVAILABLE_DETAIL, so this is the only record of the
+    cause. Exception and response text is left out because it can contain customer
+    data (search terms in the URL, column values in a constraint error).
+    """
+    response = getattr(error, "response", None)
+    if response is not None:
+        try:
+            code = response.json().get("code")
+        except (ValueError, AttributeError):
+            code = None
+        return f"HTTP {response.status_code}" + (f", code {code}" if code else "")
+
+    # requests wraps the urllib3 error that says what went wrong, e.g. NameResolutionError.
+    cause = getattr(error.args[0], "reason", None) if error.args else None
+    name = type(error).__name__
+    return f"{name} ({type(cause).__name__})" if cause else name
+
+
 def handle_response(response):
-    try:
-        response.raise_for_status()
-    except requests.RequestException as error:
-        raise DatabaseRequestError(DATABASE_UNAVAILABLE_DETAIL) from error
+    response.raise_for_status()
 
     if response.status_code == 204 or not response.text:
         return None
 
-    try:
-        return response.json()
-    except ValueError as error:
-        raise DatabaseRequestError(DATABASE_UNAVAILABLE_DETAIL) from error
+    return response.json()
 
 
 def request_supabase(method, table, params="", data=None):
@@ -84,10 +102,10 @@ def request_supabase(method, table, params="", data=None):
             json=data,
             timeout=20,
         )
+        return handle_response(response)
     except requests.RequestException as error:
+        logger.error("Supabase %s %s failed: %s", method, table, failure_reason(error))
         raise DatabaseRequestError(DATABASE_UNAVAILABLE_DETAIL) from error
-
-    return handle_response(response)
 
 
 def db_get(table, params=""):

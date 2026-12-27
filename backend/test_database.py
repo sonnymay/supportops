@@ -93,6 +93,42 @@ def test_supabase_network_error_raises_database_error(monkeypatch, error):
         database.db_get("tickets")
 
 
+def real_response(status_code, body):
+    response = requests.Response()
+    response.status_code = status_code
+    response._content = body
+    response.url = "https://example.supabase.co/rest/v1/tickets?q=private-term"
+    return response
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        (real_response(401, b'{"message": "private-term"}'), "HTTP 401"),
+        (
+            real_response(409, b'{"code": "23505", "details": "private-term"}'),
+            "HTTP 409, code 23505",
+        ),
+        (real_response(540, b"<html>private-term</html>"), "HTTP 540"),
+        (real_response(200, b"<html>private-term</html>"), "JSONDecodeError"),
+        (requests.Timeout("private-term"), "Timeout"),
+        (
+            requests.ConnectionError(MagicMock(reason=OSError("private-term"))),
+            "ConnectionError (OSError)",
+        ),
+    ],
+)
+def test_supabase_failure_logs_cause_without_request_data(monkeypatch, caplog, result, expected):
+    monkeypatch.setattr(database, "SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setattr(database, "SUPABASE_KEY", "secret-key")
+    monkeypatch.setattr(database.requests, "request", MagicMock(side_effect=[result]))
+
+    with pytest.raises(database.DatabaseRequestError, match="temporarily unavailable"):
+        database.db_get("tickets", "q=private-term")
+
+    assert caplog.messages == [f"Supabase GET tickets failed: {expected}"]
+
+
 # ---------------------------------------------------------------------------
 # escape_filter_value -- PostgREST filter injection guard
 # ---------------------------------------------------------------------------
