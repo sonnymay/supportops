@@ -28,8 +28,11 @@ async function responseDetail(response) {
   return response.text().catch(() => "");
 }
 
-function apiErrorMessage(status, detail) {
+function apiErrorMessage(status, detail, isJson) {
   if (status === 503) {
+    // Our API explains its own 503s (database down, AI key not set), so show that.
+    // A non-JSON 503 is the hosting proxy's HTML page, which needs a generic message.
+    if (isJson && detail) return detail;
     return "SupportOps is temporarily unavailable while its data service recovers. Wait a moment, then try again.";
   }
   if (status >= 500) {
@@ -56,7 +59,8 @@ async function request(path, { method = "GET", body, timeoutMs = DEFAULT_TIMEOUT
 
     if (!res.ok) {
       const detail = await responseDetail(res);
-      throw new ApiError(apiErrorMessage(res.status, detail), res.status);
+      const isJson = (res.headers.get("content-type") || "").includes("application/json");
+      throw new ApiError(apiErrorMessage(res.status, detail, isJson), res.status);
     }
 
     if (res.status === 204) return null;
