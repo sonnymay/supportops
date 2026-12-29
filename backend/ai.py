@@ -122,6 +122,22 @@ def _extract_json(text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
+def _keep_known_tickets(
+    matches: list[dict[str, Any]], history: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Drop matches that cite a ticket the model was never given.
+
+    Models can invent or garble ids. Titles are taken from the stored ticket, so
+    agents never see a past ticket that doesn't exist.
+    """
+    titles = {str(t.get("id")): t.get("title") for t in history}
+    return [
+        {**m, "title": titles[str(m["ticket_id"])]}
+        for m in matches
+        if isinstance(m, dict) and str(m.get("ticket_id")) in titles
+    ]
+
+
 def suggest_for_ticket(ticket_id: str) -> dict[str, Any]:
     ticket = _fetch_ticket(ticket_id)
     notes = _fetch_notes(ticket_id)
@@ -150,5 +166,5 @@ def suggest_for_ticket(ticket_id: str) -> dict[str, Any]:
     except json.JSONDecodeError:
         return {"matches": [], "raw": raw, "error": "Model returned non-JSON output"}
 
-    matches = parsed.get("matches", [])[:3]
-    return {"matches": matches}
+    matches = _keep_known_tickets(parsed.get("matches", []), history)
+    return {"matches": matches[:3]}
